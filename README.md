@@ -3,9 +3,11 @@
 A phonics website for a new reader. It shows a word as big letter tiles, one tile per
 sound. Step through the sounds one at a time, then glue them together: **n – u – m – b – er … number.**
 
+**Use it: <https://matthewfarstad.github.io/glue/>**
+
 Work is tracked in [TASKS.md](TASKS.md).
 
-## Run it
+## Run it on your own computer
 
 ```sh
 python3 -m http.server 8765

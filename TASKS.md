@@ -67,3 +67,11 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done. Update this file as work land
 
 ## 10. Feedback round 2
 - [x] "Words from before" survived a cache clear: add a Clear button, document what is stored and where
+
+## 11. Feedback round 3: compact, no-scroll layout
+- [x] Word box, ▶ (was Go) and + (was + Line) on one row
+- [x] Sound buttons are just ◀ ▶; "Say the word" is "Say it"; modes are "Build" and "Test"
+- [x] Help (letter sound, "also has", words from before) is a folding panel fixed at the bottom
+- [x] Page never scrolls; stacked words scroll inside their own area; buttons stay fixed
+- [x] Checked at 390x844, 360x640, 844x390 (phone on its side) and 1600x1000
+- [ ] Try on a real phone: browser bars and the on-screen keyboard change the usable height.

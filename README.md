@@ -24,12 +24,13 @@ word voice ready" message goes away.
 
 ## Two modes
 
-**Build a word** — type any word. Stack several words in lines to compare them.
+**Build** — type any word, then **▶** (or Enter) to show it. **+** adds it as a new line,
+so several words stack up to compare. Many lines scroll inside their own area.
 
-**Flash cards** — pick a reading level in the combo box; the app shows words from that level
-in random order. The big round arrows beside the word go to the next or previous word.
-The level can be changed at any time. The app does not say a new word until asked, so the
-child reads it first.
+**Test** — flash cards. Pick a reading level in the combo box; the app shows words from
+that level in random order. The round arrows beside the word go to the next or previous
+word. The level can be changed at any time. The app does not say a new word until asked,
+so the child reads it first.
 
 | Level | Words like | Count |
 | --- | --- | --- |
@@ -45,19 +46,26 @@ The lists are hand-picked and live in `LEVELS` in `phonics.js`. Add or change wo
 
 ## The screen, top to bottom
 
-1. **The word**, as big tiles, one tile per sound. It always fits on one row.
+The page never scrolls, on a phone or a big screen. Buttons stay where they are.
+
+1. **The word**, as big tiles, one tile per sound, always on one row and as large as fits.
    Orange = vowel sound, blue = consonant sound, grey = silent letter.
    Letters that make one sound together share a tile (`sh`, `igh`, `er`), because sounding
    them out one letter at a time gives the wrong word.
-2. **The yellow strip** shows the sounds read so far glued together, with the rest of the
-   word faded: `n`, `nu`, `num` … Press it to hear that much of the word.
+2. **◀ ▶** step to the sound before or after. Between them, **the yellow strip** shows the
+   sounds read so far glued together, with the rest of the word faded: `n`, `nu`, `num` …
+   Press it to hear that much of the word.
 3. **Glue it!** plays each sound in turn, slides the tiles together, then says the word.
-4. **This letter** shows upper and lower case and the one sound the letter makes in this
-   word, in plain words with an example: `u` in *number* is "short, like cup".
-5. **Also has …** lists up to 5 common words where the same letters make the same sound.
-6. **Words from before** (Build mode) brings back earlier words.
+   **Say it** says the whole word.
+4. **The help panel** sits at the bottom and folds away (press its title bar). Folded, the
+   bar still names the sound: `Uu — short, like “cup”`. Open, it shows:
+   - the letter in upper and lower case, with a button that plays the sound and an example;
+   - up to 5 common words where the same letters make the same sound;
+   - words from before (Build mode), with **Clear**.
 
-Short messages, such as the voice loading, show as a toast at the bottom and fade out.
+   It starts open on big screens and folded on phones, then remembers the last choice.
+
+Short messages, such as the voice loading, show as a toast near the bottom and fade out.
 
 No International Phonetic Alphabet (IPA) symbols appear on screen: they confuse a new
 reader. IPA is used only inside the app, to pick the right sound.
@@ -72,9 +80,9 @@ Every action has an on-screen button, for mouse or touch. Keyboard:
 | **Space** | Say the whole word |
 | **Enter** | Glue it |
 | **Shift + Left / Right**, or drag across tiles | Select a section and play it blended |
-| **Page Down / Page Up** | Flash cards: next or previous word |
+| **Page Down / Page Up** | Test mode: next or previous word |
 | **Up / Down** | Build mode: switch between stacked lines |
-| Any letter | Build mode: start typing a word. **Enter** shows it, **+ Line** stacks it |
+| Any letter | Build mode: start typing a word. **Enter** shows it, **+** stacks it |
 
 Clicking a tile makes it float and wobble and plays its sound.
 
@@ -131,10 +139,11 @@ by gesture records, which is much more code to embed than 41 fixed clips.
 ## What the app remembers
 
 Everything stays in this browser on this computer (`localStorage`); nothing is sent to a
-server. It remembers: words from before, the stacked lines, the mode and the reading level.
+server. It remembers: words from before, the stacked lines, the mode, the reading level
+and whether the help panel is open.
 
 "Clear cache" in a browser removes cached files only, so these stay. To forget the word
-list press **Clear** on the "Words from before" card. To forget everything, clear the
+list press **Clear** beside "Words from before" in the help panel. To forget everything, clear the
 browser's *cookies and site data* for the page.
 
 ## Known limits

@@ -37,57 +37,68 @@
     50% { transform: translateY(-.28em) rotate(3deg); }
     75% { transform: translateY(-.16em) rotate(-1.5deg); }
   }
+  /* short screens (phone on its side): controls in one row, everything a little smaller */
+  @media (max-height: 500px) {
+    #controls { grid-auto-flow: column; justify-content: center; align-items: center; padding-block: .25rem; }
+    #controls button { font-size: 1.5rem; padding-block: .25rem; }
+    header { padding-block: .25rem; }
+    #help > div { max-height: 28dvh; }
+  }
   @media (prefers-reduced-motion: reduce) { .tile.wobble { animation: none; } .tiles, .tile { transition: none; } }
 </style>
 </head>
-<body class="min-h-dvh bg-cream font-kid text-2xl text-ink">
+<!-- App shell: the page itself never scrolls. Only the word list and the help panel scroll inside. -->
+<body class="flex h-dvh flex-col overflow-hidden bg-cream font-kid text-xl text-ink sm:text-2xl">
 
-<header class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-8">
-  <h1 class="text-4xl font-bold">Glue</h1>
+<header class="mx-auto flex w-full max-w-7xl shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-8 sm:py-4">
+  <h1 class="text-3xl font-bold sm:text-4xl">Glue</h1>
   <nav class="flex rounded-2xl bg-white p-1 shadow" aria-label="Mode">
-    <button id="modeBuild" class="rounded-xl px-5 py-2 font-bold">Build a word</button>
-    <button id="modeFlash" class="rounded-xl px-5 py-2 font-bold">Flash cards</button>
+    <button id="modeBuild">Build</button>
+    <button id="modeFlash">Test</button>
   </nav>
-  <form id="form" class="flex grow flex-wrap justify-end gap-3">
-    <input id="word" class="w-full min-w-0 rounded-2xl border-4 border-ink bg-white px-4 py-1 text-3xl sm:w-64" aria-label="Type a word" placeholder="type a word" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button class="rounded-2xl bg-pine px-6 py-2 text-3xl font-bold text-white shadow" title="Show this word (Enter)">Go</button>
-    <button id="stack" type="button" class="rounded-2xl bg-white px-6 py-2 text-3xl font-bold shadow" title="Add this word as a new line, to compare">+ Line</button>
+  <form id="form" class="flex min-w-0 grow basis-full gap-2 sm:basis-0 sm:justify-end sm:gap-3">
+    <input id="word" class="w-0 min-w-0 grow rounded-2xl border-4 border-ink bg-white px-4 py-1 text-2xl sm:max-w-72 sm:text-3xl" aria-label="Type a word" placeholder="type a word" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="rounded-2xl bg-pine px-5 py-1 text-2xl font-bold text-white shadow sm:text-3xl" aria-label="Show this word" title="Show this word (Enter)">▶</button>
+    <button id="stack" type="button" class="rounded-2xl bg-white px-5 py-1 text-2xl font-bold shadow sm:text-3xl" aria-label="Add this word as a new line" title="Add this word as a new line, to compare">+</button>
   </form>
-  <label id="levelBox" class="flex min-w-0 grow flex-wrap items-center gap-3 font-bold sm:justify-end" hidden>
-    Reading level
-    <select id="level" class="w-full rounded-2xl border-4 border-ink bg-white px-4 py-2 text-2xl font-bold sm:w-auto sm:text-3xl"></select>
-    <span id="count" class="font-normal tabular-nums"></span>
+  <label id="levelBox" class="flex min-w-0 grow basis-full items-center gap-3 font-bold sm:basis-0 sm:justify-end" hidden>
+    <span class="hidden lg:inline">Reading level</span>
+    <select id="level" aria-label="Reading level" class="w-0 min-w-0 grow rounded-2xl border-4 border-ink bg-white px-3 py-1 text-xl font-bold sm:w-auto sm:grow-0 sm:text-3xl"></select>
+    <span id="count" class="shrink-0 font-normal tabular-nums"></span>
   </label>
 </header>
 
-<main class="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-32 sm:px-8">
-  <!-- 1. the word -->
-  <section class="flex flex-wrap items-center justify-center gap-3 sm:flex-nowrap sm:gap-4">
-    <button id="prev" class="size-16 shrink-0 rounded-full bg-white text-4xl font-bold shadow sm:size-24 sm:text-6xl" aria-label="Word before" title="Word before (Page Up)" hidden>←</button>
-    <div id="lines" class="order-first grid min-w-0 basis-full gap-4 sm:order-none sm:basis-0 sm:grow" aria-label="Words"></div>
-    <button id="next" class="size-16 shrink-0 rounded-full bg-pine text-4xl font-bold text-white shadow sm:size-24 sm:text-6xl" aria-label="Next word" title="Next word (Page Down)" hidden>→</button>
-  </section>
+<!-- 1. the word(s): the only part that grows, and scrolls when many words are stacked -->
+<section class="mx-auto flex min-h-20 w-full max-w-7xl flex-1 items-stretch gap-2 px-3 sm:gap-4 sm:px-8">
+  <button id="prev" class="size-12 shrink-0 self-center rounded-full bg-white text-3xl font-bold shadow sm:size-24 sm:text-6xl" aria-label="Word before" title="Word before (Page Up)" hidden>←</button>
+  <div id="lines" class="flex min-w-0 grow flex-col gap-3 overflow-y-auto py-1 [container-type:size] [&>:first-child]:mt-auto [&>:last-child]:mb-auto" aria-label="Words"></div>
+  <button id="next" class="size-12 shrink-0 self-center rounded-full bg-pine text-3xl font-bold text-white shadow sm:size-24 sm:text-6xl" aria-label="Next word" title="Next word (Page Down)" hidden>→</button>
+</section>
 
-  <!-- 2. the sounds glued so far: letters become a word -->
-  <section class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-    <button id="back" class="rounded-2xl bg-white px-6 py-3 text-3xl font-bold shadow" title="Sound before (Left arrow)">◀ sound</button>
-    <button id="blend" class="rounded-3xl bg-sun px-8 py-3 text-5xl font-bold shadow sm:text-6xl" title="Hear the sounds glued so far"></button>
-    <button id="fwd" class="rounded-2xl bg-white px-6 py-3 text-3xl font-bold shadow" title="Next sound (Right arrow)">sound ▶</button>
-  </section>
-  <section class="flex flex-wrap justify-center gap-4">
-    <button id="glue" class="rounded-2xl bg-pine px-8 py-3 text-3xl font-bold text-white shadow" title="Each sound, then the whole word (Enter)">▶ Glue it!</button>
-    <button id="say" class="rounded-2xl bg-white px-8 py-3 text-3xl font-bold shadow" title="Say the whole word (Space)">🔊 Say the word</button>
-  </section>
+<!-- 2. fixed controls. The yellow strip shows the sounds glued so far: letters become a word -->
+<section id="controls" class="mx-auto grid w-full max-w-7xl shrink-0 gap-2 px-3 py-2 sm:gap-4 sm:px-8 sm:py-4">
+  <div class="flex min-w-0 items-center justify-center gap-2 sm:gap-6">
+    <button id="back" class="shrink-0 rounded-2xl bg-white px-4 py-2 text-3xl sm:px-5 font-bold shadow" aria-label="Sound before" title="Sound before (Left arrow)">◀</button>
+    <button id="blend" class="min-w-0 truncate rounded-3xl bg-sun px-4 py-1 text-4xl font-bold shadow sm:px-8 sm:py-3 sm:text-6xl" title="Hear the sounds glued so far"></button>
+    <button id="fwd" class="shrink-0 rounded-2xl bg-white px-4 py-2 text-3xl sm:px-5 font-bold shadow" aria-label="Next sound" title="Next sound (Right arrow)">▶</button>
+  </div>
+  <div class="flex justify-center gap-2 sm:gap-4">
+    <button id="glue" class="rounded-2xl bg-pine px-4 py-2 text-2xl font-bold text-white shadow sm:px-8 sm:py-3 sm:text-3xl" title="Each sound, then the whole word (Enter)">▶ Glue it!</button>
+    <button id="say" class="rounded-2xl bg-white px-4 py-2 text-2xl font-bold shadow sm:px-8 sm:py-3 sm:text-3xl" title="Say the whole word (Space)">🔊 Say it</button>
+  </div>
+</section>
 
-  <!-- 3. help for the sound under the cursor -->
-  <section class="grid items-start gap-6 md:auto-cols-fr md:grid-flow-col">
-    <div id="side" class="grid gap-3 rounded-3xl bg-lilac p-5" aria-label="This letter"></div>
-    <div id="related" class="grid gap-3 rounded-3xl bg-white p-5 shadow" aria-label="Other words with these letters"></div>
-    <div id="history" class="grid gap-3 rounded-3xl bg-white p-5 shadow" aria-label="Words from before"></div>
-  </section>
-</main>
+<!-- 3. help for the sound under the cursor: stays at the bottom, folds away -->
+<details id="help" class="shrink-0 border-t-4 border-ink bg-white">
+  <summary id="helpTitle" class="mx-auto max-w-7xl cursor-pointer truncate px-3 py-2 font-bold sm:px-8"></summary>
+  <div class="mx-auto grid max-h-[38dvh] max-w-7xl items-start gap-3 overflow-y-auto px-3 pb-3 sm:gap-6 sm:px-8 md:auto-cols-fr md:grid-flow-col">
+    <div id="side" class="grid gap-3 rounded-3xl bg-lilac p-4" aria-label="This letter"></div>
+    <div id="related" class="grid gap-3 rounded-3xl bg-cream p-4" aria-label="Other words with these letters"></div>
+    <div id="history" class="grid gap-3 rounded-3xl bg-cream p-4" aria-label="Words from before"></div>
+  </div>
+</details>
 
-<div id="toast" role="status" class="pointer-events-none fixed inset-x-4 bottom-6 mx-auto w-fit max-w-full rounded-2xl bg-ink px-6 py-4 text-center text-white opacity-0 shadow-lg transition-opacity duration-700"></div>
+<div id="toast" role="status" class="pointer-events-none fixed inset-x-4 bottom-16 mx-auto w-fit max-w-full rounded-2xl bg-ink px-6 py-4 text-center text-white opacity-0 shadow-lg transition-opacity duration-700"></div>
 
 <script type="module">
 import { parseDict, lookup, related, ttsText, isVowel, soundFile, soundName, LEVELS } from './phonics.js';
@@ -97,7 +108,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
-const CHIP = 'rounded-2xl bg-cream px-5 py-2 text-3xl font-bold shadow';
+const CHIP = 'rounded-2xl bg-white px-4 py-1 text-2xl font-bold shadow sm:px-5 sm:py-2 sm:text-3xl';
 
 let dict, common, run = 0;                 // run: bumps on every user action, stops a glue in progress
 let lines = [], active = 0;                // build mode: stacked words
@@ -160,7 +171,7 @@ function setMode(toFlash) {
 function render() {
   store('glueLines', lines.map(l => l.word));
   for (const [id, on] of [['modeBuild', !flash], ['modeFlash', flash]]) {
-    $(id).className = `rounded-xl px-5 py-2 font-bold ${on ? 'bg-ink text-white' : ''}`;
+    $(id).className = `rounded-xl px-4 py-1 font-bold sm:px-5 sm:py-2 ${on ? 'bg-ink text-white' : ''}`;
     $(id).ariaPressed = on;
   }
   $('form').hidden = $('history').hidden = flash;
@@ -170,8 +181,8 @@ function render() {
   const widest = Math.max(...shown().map(width)); // stacked words share one size, so letters line up to compare
   $('lines').replaceChildren(...shown().map((l, li) => {
     const [a, b] = range(l), on = li === index();
-    return el('div', { className: `line flex items-center gap-2 rounded-3xl border-4 p-3 sm:p-6 ${on ? 'active border-ink bg-white shadow-lg' : 'border-transparent'}` },
-      el('div', { className: 'min-w-0 grow [container-type:inline-size]' }, el('div', { className: 'tiles', style: `font-size: min(9rem, ${(96 / widest).toFixed(2)}cqw)` }, ...l.chunks.map((c, ci) => {
+    return el('div', { className: `line flex shrink-0 items-center gap-2 rounded-3xl border-4 p-2 sm:p-5 ${on ? 'active border-ink bg-white shadow-lg' : 'border-transparent'}` },
+      el('div', { className: 'min-w-0 grow [container-type:inline-size]' }, el('div', { className: 'tiles', style: `font-size: min(12rem, 50cqh, ${(96 / widest).toFixed(2)}cqw)` }, ...l.chunks.map((c, ci) => {
         const kind = !c.toks.length ? 'silent' : c.toks.some(t => isVowel(t.p)) ? 'vowel' : '';
         const t = el('div', { className: `tile ${kind}${ci >= a && ci <= b && (b > a) ? ' sel' : ''}${ci === l.cur ? ' cur' : ''}` }, c.letters);
         t.dataset.l = li; t.dataset.c = ci;
@@ -187,19 +198,22 @@ function render() {
 
   // the sounds read so far, glued; the rest of the word waits, faded
   const done = l ? l.chunks.slice(0, l.cur + 1) : [];
-  $('blend').replaceChildren(...(l ? ['🔊 ', done.map(x => x.letters).join(''), el('span', { className: 'opacity-25' }, l.word.slice(done.map(x => x.letters).join('').length))] : ['…']));
+  $('blend').replaceChildren(...(l ? [el('span', { className: 'hidden sm:inline' }, '🔊 '), done.map(x => x.letters).join(''), el('span', { className: 'opacity-25' }, l.word.slice(done.map(x => x.letters).join('').length))] : ['…']));
   $('blend').onclick = () => { run++; done.length === l.chunks.length ? sayWord(l) : sayChunks(done); };
 
   // this letter: upper and lower case, and the one sound it makes here.
   // No IPA symbols on screen: they confuse a new reader. Plain names only ("short", like "cup").
   const name = c && soundName(c);
   $('side').hidden = !c;
+  // the folded panel still names the sound, so help is one glance away without opening it
+  const hint = !c ? '' : !c.toks.length ? 'quiet' : name ? `${name.label !== c.letters ? name.label + ', ' : ''}like “${name.example}”` : 'tap for help';
+  $('helpTitle').textContent = c ? `${[...c.letters].map(x => x.toUpperCase() + x).join(' ')} — ${hint}` : 'Help';
   $('side').replaceChildren(...(!c ? [] : [
-    el('div', { className: 'text-center text-8xl font-bold leading-tight' }, [...c.letters].map(x => x.toUpperCase() + x).join(' ')),
+    el('div', { className: 'text-center text-6xl font-bold leading-tight sm:text-8xl' }, [...c.letters].map(x => x.toUpperCase() + x).join(' ')),
     c.toks.length
-      ? el('button', { className: 'flex flex-wrap items-baseline gap-x-3 rounded-2xl bg-white px-5 py-3 text-left text-3xl font-bold shadow',
+      ? el('button', { className: 'flex flex-wrap items-baseline gap-x-3 rounded-2xl bg-white px-5 py-2 text-left text-2xl font-bold shadow sm:py-3 sm:text-3xl',
           onclick: async () => { const mine = ++run; await sayChunks([c]); await sleep(200); if (name && mine === run) sayWord(makeLine(name.example)); } },
-          '▶ ', name && name.label !== c.letters ? name.label : 'sound', el('span', { className: 'text-2xl font-normal' }, name ? `like “${name.example}”` : `in “${l.word}”`))
+          '▶ ', name && name.label !== c.letters ? name.label : 'sound', el('span', { className: 'text-xl font-normal sm:text-2xl' }, name ? `like “${name.example}”` : `in “${l.word}”`))
       : el('p', { className: 'text-center' }, `quiet in “${l.word}”`),
   ]));
 
@@ -285,7 +299,10 @@ $('level').append(...LEVELS.map((l, i) => el('option', { value: i }, `${i + 1} �
 $('level').value = level;
 $('level').onchange = () => { level = +$('level').value; store('glueLevel', level); $('level').blur(); deal(0); };
 // keep the keyboard for the word, not for whichever button was clicked last
-document.addEventListener('click', () => document.activeElement?.tagName === 'BUTTON' && document.activeElement.blur());
+document.addEventListener('click', () => ['BUTTON', 'SUMMARY'].includes(document.activeElement?.tagName) && document.activeElement.blur());
+// help panel: open on big screens, folded on phones, then whatever was chosen last
+$('help').open = store('glueHelp') ?? matchMedia('(min-width: 768px) and (min-height: 700px)').matches;
+$('help').addEventListener('toggle', () => store('glueHelp', $('help').open));
 
 document.addEventListener('keydown', e => {
   if (e.target === $('word')) { if (e.key === 'Escape') $('word').blur(); return; }

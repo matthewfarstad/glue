@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glue</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+<!-- ponytail: Tailwind compiled in the browser, no build step. Swap for a built CSS file if start-up flicker shows. -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --font-kid: Andika, "Comic Sans MS", system-ui, sans-serif;
+    --color-cream: #FFF6E5; --color-ink: #25274D;
+    --color-sky: #BFE9F5; --color-peach: #FFD2A6; --color-fog: #ECE7DD;
+    --color-coral: #FF5D6C; --color-sun: #FFE45C; --color-pine: #0E7C72; --color-lilac: #E4D8FB;
+  }
+  button, select { cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: .3rem solid var(--color-coral); outline-offset: .15rem; }
+
+  /* Letter tiles. Sizes are in em so the whole word scales with one font-size. */
+  .tiles { display: flex; justify-content: center; gap: .12em; /* font-size set per word in render() so it fits one row */
+           transition: gap .7s cubic-bezier(.45, .05, .55, .95); }
+  .glued .tiles { gap: 0; }
+  .tile { min-width: .95em; padding: 0 .12em .06em; border-radius: .16em; text-align: center; font-weight: 700; line-height: 1.25;
+          background: var(--color-sky); box-shadow: 0 .05em 0 #0002; cursor: pointer; user-select: none; touch-action: none;
+          transition: transform .35s cubic-bezier(.45, .05, .55, .95), background .25s; }
+  .tile.vowel { background: var(--color-peach); }
+  .tile.silent { background: var(--color-fog); color: #25274D99; }
+  .tile.sel { background: var(--color-sun); }
+  .active .tile.cur { outline: .07em solid var(--color-coral); transform: translateY(-.07em); }
+  .tile.wobble { animation: wobble .95s cubic-bezier(.45, .05, .55, .95); }
+  @keyframes wobble {
+    0%, 100% { transform: translateY(-.07em) rotate(0); }
+    25% { transform: translateY(-.24em) rotate(-4deg); }
+    50% { transform: translateY(-.28em) rotate(3deg); }
+    75% { transform: translateY(-.16em) rotate(-1.5deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .tile.wobble { animation: none; } .tiles, .tile { transition: none; } }
+</style>
+</head>
+<body class="min-h-dvh bg-cream font-kid text-2xl text-ink">
+
+<header class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-8">
+  <h1 class="text-4xl font-bold">Glue</h1>
+  <nav class="flex rounded-2xl bg-white p-1 shadow" aria-label="Mode">
+    <button id="modeBuild" class="rounded-xl px-5 py-2 font-bold">Build a word</button>
+    <button id="modeFlash" class="rounded-xl px-5 py-2 font-bold">Flash cards</button>
+  </nav>
+  <form id="form" class="flex grow flex-wrap justify-end gap-3">
+    <input id="word" class="w-full min-w-0 rounded-2xl border-4 border-ink bg-white px-4 py-1 text-3xl sm:w-64" aria-label="Type a word" placeholder="type a word" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="rounded-2xl bg-pine px-6 py-2 text-3xl font-bold text-white shadow" title="Show this word (Enter)">Go</button>
+    <button id="stack" type="button" class="rounded-2xl bg-white px-6 py-2 text-3xl font-bold shadow" title="Add this word as a new line, to compare">+ Line</button>
+  </form>
+  <label id="levelBox" class="flex min-w-0 grow flex-wrap items-center gap-3 font-bold sm:justify-end" hidden>
+    Reading level
+    <select id="level" class="w-full rounded-2xl border-4 border-ink bg-white px-4 py-2 text-2xl font-bold sm:w-auto sm:text-3xl"></select>
+    <span id="count" class="font-normal tabular-nums"></span>
+  </label>
+</header>
+
+<main class="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-32 sm:px-8">
+  <!-- 1. the word -->
+  <section class="flex flex-wrap items-center justify-center gap-3 sm:flex-nowrap sm:gap-4">
+    <button id="prev" class="size-16 shrink-0 rounded-full bg-white text-4xl font-bold shadow sm:size-24 sm:text-6xl" aria-label="Word before" title="Word before (Page Up)" hidden>←</button>
+    <div id="lines" class="order-first grid min-w-0 basis-full gap-4 sm:order-none sm:basis-0 sm:grow" aria-label="Words"></div>
+    <button id="next" class="size-16 shrink-0 rounded-full bg-pine text-4xl font-bold text-white shadow sm:size-24 sm:text-6xl" aria-label="Next word" title="Next word (Page Down)" hidden>→</button>
+  </section>
+
+  <!-- 2. the sounds glued so far: letters become a word -->
+  <section class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+    <button id="back" class="rounded-2xl bg-white px-6 py-3 text-3xl font-bold shadow" title="Sound before (Left arrow)">◀ sound</button>
+    <button id="blend" class="rounded-3xl bg-sun px-8 py-3 text-5xl font-bold shadow sm:text-6xl" title="Hear the sounds glued so far"></button>
+    <button id="fwd" class="rounded-2xl bg-white px-6 py-3 text-3xl font-bold shadow" title="Next sound (Right arrow)">sound ▶</button>
+  </section>
+  <section class="flex flex-wrap justify-center gap-4">
+    <button id="glue" class="rounded-2xl bg-pine px-8 py-3 text-3xl font-bold text-white shadow" title="Each sound, then the whole word (Enter)">▶ Glue it!</button>
+    <button id="say" class="rounded-2xl bg-white px-8 py-3 text-3xl font-bold shadow" title="Say the whole word (Space)">🔊 Say the word</button>
+  </section>
+
+  <!-- 3. help for the sound under the cursor -->
+  <section class="grid items-start gap-6 md:auto-cols-fr md:grid-flow-col">
+    <div id="side" class="grid gap-3 rounded-3xl bg-lilac p-5" aria-label="This letter"></div>
+    <div id="related" class="grid gap-3 rounded-3xl bg-white p-5 shadow" aria-label="Other words with these letters"></div>
+    <div id="history" class="grid gap-3 rounded-3xl bg-white p-5 shadow" aria-label="Words from before"></div>
+  </section>
+</main>
+
+<div id="toast" role="status" class="pointer-events-none fixed inset-x-4 bottom-6 mx-auto w-fit max-w-full rounded-2xl bg-ink px-6 py-4 text-center text-white opacity-0 shadow-lg transition-opacity duration-700"></div>
+
+<script type="module">
+import { parseDict, lookup, related, ttsText, isVowel, soundFile, soundName, LEVELS } from './phonics.js';
+import { loadVoice, speak, sound, tick } from './tts.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 'null') : localStorage.setItem(k, JSON.stringify(v));
+const CHIP = 'rounded-2xl bg-cream px-5 py-2 text-3xl font-bold shadow';
+
+let dict, common, run = 0;                 // run: bumps on every user action, stops a glue in progress
+let lines = [], active = 0;                // build mode: stacked words
+let flash = store('glueMode') === 'flash'; // flash card mode: one word from a shuffled deck
+let level = Math.min(store('glueLevel') ?? 0, LEVELS.length - 1), deck = [], at = 0, card;
+let history = store('glueHistory') || [], voiceReady = false, toastTimer;
+
+function toast(text, ms = 4000) {
+  $('toast').textContent = text;
+  $('toast').classList.replace('opacity-0', 'opacity-100');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.replace('opacity-100', 'opacity-0'), ms);
+}
+
+const shown = () => flash ? [card] : lines;
+const index = () => flash ? 0 : active;
+const line = () => shown()[index()];
+const range = l => [Math.min(l.cur, l.anchor), Math.max(l.cur, l.anchor)];
+const selected = l => l.chunks.slice(range(l)[0], range(l)[1] + 1);
+const toks = chunks => chunks.flatMap(c => c.toks);
+// a word's row width in em (tile = letters + padding + gap), to size it to fit its card
+const width = l => l.chunks.reduce((w, c) => w + Math.max(0.95, 0.7 * c.letters.length + 0.24) + 0.12, 0);
+const makeLine = word => ({ word, chunks: lookup(dict, word), cur: 0, anchor: 0 });
+
+// one sound alone: Chimera clip, ready at once. Several sounds blended: Piper, needs its download.
+function piper(text, length) {
+  if (!voiceReady) toast('The word voice is still getting ready…');
+  return speak(text, length);
+}
+const sayToks = t => t.length === 1 ? sound(soundFile(t[0].p)) : piper(ttsText(t, true), 1.15);
+const sayChunks = chunks => sayToks(toks(chunks));
+const sayWord = l => piper(ttsText(toks(l.chunks)));
+
+function setWord(raw, stack) {
+  const word = raw.toLowerCase().replace(/[^a-z']/g, '');
+  if (!word) return;
+  if (!dict.has(word)) return toast(`I do not know “${word}” yet.`);
+  if (stack || !lines.length) active = lines.push(makeLine(word)) - 1; else lines[active] = makeLine(word);
+  history = [word, ...history.filter(w => w !== word)].slice(0, 30);
+  store('glueHistory', history);
+  render();
+}
+
+// Flash cards: step 0 shuffles a new deck for the level, +1 / -1 walk through it.
+function deal(step) {
+  run++;
+  if (step) at = (at + step + deck.length) % deck.length;
+  else { deck = LEVELS[level].words.map(w => [Math.random(), w]).sort().map(x => x[1]); at = 0; }
+  card = makeLine(deck[at]);
+  render();
+}
+
+function setMode(toFlash) {
+  run++;
+  flash = toFlash;
+  store('glueMode', flash ? 'flash' : 'build');
+  if (flash && !card) deal(0); else render();
+}
+
+function render() {
+  store('glueLines', lines.map(l => l.word));
+  for (const [id, on] of [['modeBuild', !flash], ['modeFlash', flash]]) {
+    $(id).className = `rounded-xl px-5 py-2 font-bold ${on ? 'bg-ink text-white' : ''}`;
+    $(id).ariaPressed = on;
+  }
+  $('form').hidden = $('history').hidden = flash;
+  $('levelBox').hidden = $('prev').hidden = $('next').hidden = !flash;
+  $('count').textContent = `${at + 1} of ${deck.length}`;
+
+  const widest = Math.max(...shown().map(width)); // stacked words share one size, so letters line up to compare
+  $('lines').replaceChildren(...shown().map((l, li) => {
+    const [a, b] = range(l), on = li === index();
+    return el('div', { className: `line flex items-center gap-2 rounded-3xl border-4 p-3 sm:p-6 ${on ? 'active border-ink bg-white shadow-lg' : 'border-transparent'}` },
+      el('div', { className: 'min-w-0 grow [container-type:inline-size]' }, el('div', { className: 'tiles', style: `font-size: min(9rem, ${(96 / widest).toFixed(2)}cqw)` }, ...l.chunks.map((c, ci) => {
+        const kind = !c.toks.length ? 'silent' : c.toks.some(t => isVowel(t.p)) ? 'vowel' : '';
+        const t = el('div', { className: `tile ${kind}${ci >= a && ci <= b && (b > a) ? ' sel' : ''}${ci === l.cur ? ' cur' : ''}` }, c.letters);
+        t.dataset.l = li; t.dataset.c = ci;
+        return t;
+      }))),
+      ...(flash ? [] : [el('button', { className: 'self-start px-2 text-3xl opacity-50', title: 'Remove this line', ariaLabel: `Remove ${l.word}`,
+        onclick: () => { lines.splice(li, 1); active = Math.max(0, Math.min(active, lines.length - 1)); render(); } }, '✕')]));
+  }));
+  if (!shown().length) $('lines').append(el('p', { className: 'rounded-3xl border-4 border-dashed border-ink/30 p-10 text-center text-3xl' }, 'Type a word to start.'));
+
+  const l = line(), c = l?.chunks[l.cur];
+  for (const id of ['back', 'blend', 'fwd', 'glue', 'say']) $(id).disabled = !l;
+
+  // the sounds read so far, glued; the rest of the word waits, faded
+  const done = l ? l.chunks.slice(0, l.cur + 1) : [];
+  $('blend').replaceChildren(...(l ? ['🔊 ', done.map(x => x.letters).join(''), el('span', { className: 'opacity-25' }, l.word.slice(done.map(x => x.letters).join('').length))] : ['…']));
+  $('blend').onclick = () => { run++; done.length === l.chunks.length ? sayWord(l) : sayChunks(done); };
+
+  // this letter: upper and lower case, and the one sound it makes here.
+  // No IPA symbols on screen: they confuse a new reader. Plain names only ("short", like "cup").
+  const name = c && soundName(c);
+  $('side').hidden = !c;
+  $('side').replaceChildren(...(!c ? [] : [
+    el('div', { className: 'text-center text-8xl font-bold leading-tight' }, [...c.letters].map(x => x.toUpperCase() + x).join(' ')),
+    c.toks.length
+      ? el('button', { className: 'flex flex-wrap items-baseline gap-x-3 rounded-2xl bg-white px-5 py-3 text-left text-3xl font-bold shadow',
+          onclick: async () => { const mine = ++run; await sayChunks([c]); await sleep(200); if (name && mine === run) sayWord(makeLine(name.example)); } },
+          '▶ ', name && name.label !== c.letters ? name.label : 'sound', el('span', { className: 'text-2xl font-normal' }, name ? `like “${name.example}”` : `in “${l.word}”`))
+      : el('p', { className: 'text-center' }, `quiet in “${l.word}”`),
+  ]));
+
+  // other words where the selected letters make the same sounds
+  const sel = l ? selected(l) : [];
+  const others = toks(sel).length ? related(sel, dict, common, l.word) : [];
+  $('related').hidden = !others.length;
+  $('related').replaceChildren(
+    el('h2', { className: 'font-bold' }, `Also has “${sel.map(x => x.letters).join('')}”`),
+    el('div', { className: 'flex flex-wrap gap-3' }, ...others.map(w => flash
+      ? el('button', { className: CHIP, title: 'Hear this word', onclick: () => { run++; sayWord(makeLine(w)); } }, w)
+      : el('button', { className: CHIP, title: 'Add as a new line, to compare', onclick: () => setWord(w, true) }, w))));
+
+  $('history').hidden ||= !history.length;
+  $('history').replaceChildren(
+    el('div', { className: 'flex items-center justify-between gap-3' },
+      el('h2', { className: 'font-bold' }, 'Words from before'),
+      el('button', { className: 'rounded-xl px-3 py-1 text-xl underline', title: 'Forget these words', onclick: () => { history = []; store('glueHistory', history); render(); } }, 'Clear')),
+    el('div', { className: 'flex flex-wrap gap-3' }, ...history.map(w => el('button', { className: CHIP, title: 'Show this word again', onclick: () => setWord(w) }, w))));
+}
+
+const tile = (li, ci) => document.querySelector(`.tile[data-l="${li}"][data-c="${ci}"]`);
+const wobble = (li, ci) => tile(li, ci)?.classList.add('wobble');
+
+function move(d, extend) {
+  const l = line();
+  if (!l) return;
+  run++;
+  l.cur = Math.max(0, Math.min(l.chunks.length - 1, l.cur + d));
+  if (!extend) l.anchor = l.cur;
+  tick();
+  render();
+  sayChunks(selected(l));
+}
+
+async function glue() {
+  const mine = ++run, l = line(), li = index();
+  if (!l) return;
+  for (let i = 0; i < l.chunks.length; i++) {
+    l.cur = l.anchor = i;
+    render(); wobble(li, i);
+    if (l.chunks[i].toks.length) { await sayChunks([l.chunks[i]]); await sleep(280); }
+    if (mine !== run) return;
+  }
+  l.anchor = 0; l.cur = l.chunks.length - 1;
+  render();
+  requestAnimationFrame(() => tile(li, 0)?.closest('.line').classList.add('glued')); // tiles slide together
+  await sleep(500);
+  if (mine === run) sayWord(l);
+}
+
+// mouse / touch: press a tile to hear it, drag across tiles to select a section
+$('lines').addEventListener('pointerdown', e => {
+  const t = e.target.closest('.tile');
+  if (!t) return;
+  run++;
+  t.releasePointerCapture?.(e.pointerId); // let pointerover reach the other tiles while dragging
+  if (!flash) active = +t.dataset.l;
+  const l = line();
+  l.cur = l.anchor = +t.dataset.c;
+  render(); wobble(index(), l.cur);
+  sayChunks([l.chunks[l.cur]]);
+});
+$('lines').addEventListener('pointerover', e => {
+  const t = e.target.closest('.tile'), l = line();
+  if (!t || !(e.buttons & 1) || +t.dataset.l !== index() || +t.dataset.c === l.cur) return;
+  l.cur = +t.dataset.c;
+  render();
+});
+$('lines').addEventListener('pointerup', () => { const l = line(); if (l && l.cur !== l.anchor) sayChunks(selected(l)); });
+
+$('form').addEventListener('submit', e => { e.preventDefault(); setWord($('word').value); $('word').value = ''; $('word').blur(); });
+$('stack').onclick = () => { setWord($('word').value, true); $('word').value = ''; };
+$('glue').onclick = glue;
+$('say').onclick = () => { run++; sayWord(line()); };
+$('back').onclick = () => move(-1);
+$('fwd').onclick = () => move(1);
+$('prev').onclick = () => deal(-1);
+$('next').onclick = () => deal(1);
+$('modeBuild').onclick = () => setMode(false);
+$('modeFlash').onclick = () => setMode(true);
+$('level').append(...LEVELS.map((l, i) => el('option', { value: i }, `${i + 1} · ${l.name}`)));
+$('level').value = level;
+$('level').onchange = () => { level = +$('level').value; store('glueLevel', level); $('level').blur(); deal(0); };
+// keep the keyboard for the word, not for whichever button was clicked last
+document.addEventListener('click', () => document.activeElement?.tagName === 'BUTTON' && document.activeElement.blur());
+
+document.addEventListener('keydown', e => {
+  if (e.target === $('word')) { if (e.key === 'Escape') $('word').blur(); return; }
+  if (e.target === $('level') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const vertical = { ArrowUp: -1, ArrowDown: 1 }[e.key], sideways = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  const page = { PageUp: -1, PageDown: 1 }[e.key];
+  if (!flash && /^[a-z]$/i.test(e.key)) return $('word').focus(); // start typing anywhere
+  if (!sideways && !vertical && !page && e.key !== ' ' && e.key !== 'Enter') return;
+  e.preventDefault();
+  if (e.key === 'Enter') return glue();
+  run++;
+  if (sideways) move(sideways, e.shiftKey);
+  else if (page) flash && deal(page);
+  else if (vertical) { if (!flash) { active = Math.max(0, Math.min(lines.length - 1, active + vertical)); tick(); render(); } }
+  else if (line()) sayWord(line());
+});
+
+const text = async url => (await fetch(url)).text();
+dict = parseDict(await text('data/en_US.txt'));
+common = (await text('data/common.txt')).split('\n').filter(w => dict.has(w));
+lines = (store('glueLines') || ['number']).filter(w => dict.has(w)).map(makeLine);
+if (flash) deal(0); else render();
+toast('Getting the word voice ready…', 5000);
+loadVoice().then(() => { voiceReady = true; toast('Word voice is ready.', 2000); }, e => toast(`The word voice did not load: ${e.message}`, 15000));
+</script>
+</body>
+</html>

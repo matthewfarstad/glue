@@ -41,8 +41,11 @@ so the child reads it first.
 | 5 · Vowel teams | rain, boat | 37 |
 | 6 · Two beats | number, rabbit | 30 |
 
-The lists are hand-picked and live in `LEVELS` in `phonics.js`. Add or change words there;
-`node test.mjs` checks every word is in the dictionary.
+The combo box also has the **Kindergarten yearly list**: the 99 words in `words.txt`, one
+word per line. Edit that file to change the list; no code change needed.
+
+The six level lists are hand-picked and live in `LEVELS` in `phonics.js`. Add or change words there;
+`node test.mjs` checks every word in the levels and in `words.txt` is in the dictionary.
 
 ## The screen, top to bottom
 

@@ -75,3 +75,9 @@ Status: `[ ]` todo, `[~]` in progress, `[x]` done. Update this file as work land
 - [x] Page never scrolls; stacked words scroll inside their own area; buttons stay fixed
 - [x] Checked at 390x844, 360x640, 844x390 (phone on its side) and 1600x1000
 - [ ] Try on a real phone: browser bars and the on-screen keyboard change the usable height.
+
+## 12. Kindergarten yearly list
+- [x] `words.txt` (99 school words) is its own list in Test mode: "Kindergarten yearly list"
+- [x] `test.mjs` checks every word in `words.txt` is in the dictionary, with no repeats
+- [x] Better splits for sight words: what (wh), were (ere), their (eir), been (ee), people (eo), could / would (oul)
+- [ ] Listen to the irregular words (said, of, one, two, who, people). "a" is spoken as the letter name.

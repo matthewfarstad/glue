@@ -113,7 +113,7 @@ const CHIP = 'rounded-2xl bg-white px-4 py-1 text-2xl font-bold shadow sm:px-5 s
 let dict, common, run = 0;                 // run: bumps on every user action, stops a glue in progress
 let lines = [], active = 0;                // build mode: stacked words
 let flash = store('glueMode') === 'flash'; // flash card mode: one word from a shuffled deck
-let level = Math.min(store('glueLevel') ?? 0, LEVELS.length - 1), deck = [], at = 0, card;
+let level = 0, deck = [], at = 0, card;
 let history = store('glueHistory') || [], voiceReady = false, toastTimer;
 
 function toast(text, ms = 4000) {
@@ -295,8 +295,6 @@ $('prev').onclick = () => deal(-1);
 $('next').onclick = () => deal(1);
 $('modeBuild').onclick = () => setMode(false);
 $('modeFlash').onclick = () => setMode(true);
-$('level').append(...LEVELS.map((l, i) => el('option', { value: i }, `${i + 1} · ${l.name}`)));
-$('level').value = level;
 $('level').onchange = () => { level = +$('level').value; store('glueLevel', level); $('level').blur(); deal(0); };
 // keep the keyboard for the word, not for whichever button was clicked last
 document.addEventListener('click', () => ['BUTTON', 'SUMMARY'].includes(document.activeElement?.tagName) && document.activeElement.blur());
@@ -324,6 +322,11 @@ const text = async url => (await fetch(url)).text();
 dict = parseDict(await text('data/en_US.txt'));
 common = (await text('data/common.txt')).split('\n').filter(w => dict.has(w));
 lines = (store('glueLines') || ['number']).filter(w => dict.has(w)).map(makeLine);
+// The school's word list is its own Test list, read from words.txt (one word per line) so it
+// can be edited without touching code. It goes last so saved level numbers keep their meaning.
+LEVELS.push({ name: 'Kindergarten yearly list', list: true, words: (await text('words.txt')).split('\n').map(w => w.trim().toLowerCase()).filter(w => dict.has(w)) });
+$('level').append(...LEVELS.map((l, i) => el('option', { value: i }, l.list ? l.name : `${i + 1} · ${l.name}`)));
+$('level').value = level = Math.min(store('glueLevel') ?? 0, LEVELS.length - 1);
 if (flash) deal(0); else render();
 toast('Getting the word voice ready…', 5000);
 loadVoice().then(() => { voiceReady = true; toast('Word voice is ready.', 2000); }, e => toast(`The word voice did not load: ${e.message}`, 15000));

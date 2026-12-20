@@ -45,7 +45,7 @@ a:æ eɪ ɑ ə ɔ ɛ ɪ|ai:eɪ ɛ|ay:eɪ|au:ɔ ɑ|aw:ɔ ɑ|ar:ɑɹ ɛɹ ɝ|air:�
 b:b|bb:b
 c:k s ʃ|ch:tʃ k ʃ|ck:k|cc:k ks|ci:ʃ|ce:s
 d:d dʒ t|dd:d|dge:dʒ|dg:dʒ
-e:ɛ i ə ɪ eɪ _|ee:i|ea:i ɛ eɪ|er:ɝ ɛɹ ɪɹ|ear:ɝ ɪɹ ɛɹ|ew:u ju|ey:i eɪ|ei:eɪ i aɪ|eigh:eɪ|ed:d t|eu:ju u|eer:ɪɹ|ere:ɪɹ ɛɹ
+e:ɛ i ə ɪ eɪ _|ee:i ɪ|ea:i ɛ eɪ|er:ɝ ɛɹ ɪɹ|ear:ɝ ɪɹ ɛɹ|ew:u ju|ey:i eɪ|ei:eɪ i aɪ|eigh:eɪ|ed:d t|eu:ju u|eer:ɪɹ|ere:ɪɹ ɛɹ ɝ|eir:ɛɹ|eo:i
 f:f|ff:f
 g:ɡ dʒ ʒ|gg:ɡ|gh:_ f ɡ|gn:n|gu:ɡ ɡw
 h:h _
@@ -55,7 +55,7 @@ k:k|kn:n
 l:l|ll:l|le:əl
 m:m|mm:m|mb:m
 n:n ŋ|nn:n|ng:ŋ ŋɡ
-o:ɑ oʊ ə u ɔ ʊ wə|oa:oʊ|oo:u ʊ ə|ou:aʊ u ə oʊ ʊ|ow:aʊ oʊ|oi:ɔɪ|oy:ɔɪ|or:ɔɹ ɝ|ore:ɔɹ|oor:ɔɹ ʊɹ|oar:ɔɹ|our:ɔɹ aʊɝ ɝ ʊɹ|ough:oʊ u ɔ əf ɔf aʊ|oe:oʊ u
+o:ɑ oʊ ə u ɔ ʊ wə|oa:oʊ|oo:u ʊ ə|ou:aʊ u ə oʊ ʊ|ow:aʊ oʊ|oi:ɔɪ|oy:ɔɪ|or:ɔɹ ɝ|ore:ɔɹ|oor:ɔɹ ʊɹ|oar:ɔɹ|our:ɔɹ aʊɝ ɝ ʊɹ|oul:ʊ|ough:oʊ u ɔ əf ɔf aʊ|oe:oʊ u
 p:p|pp:p|ph:f
 q:k|qu:kw k
 r:ɹ|rr:ɹ|re:ɝ|wr:ɹ|rh:ɹ
@@ -63,7 +63,7 @@ s:s z ʃ ʒ|ss:s ʃ z|sh:ʃ|sc:s|si:ʒ ʃ
 t:t ʃ tʃ _|tt:t|th:θ ð|tch:tʃ|ti:ʃ
 u:ə u ju ʊ ɪ w jə jʊ|ue:u ju|ui:u ɪ|ur:ɝ ʊɹ jʊɹ|ure:ɝ jʊɹ ʊɹ
 v:v|ve:v
-w:w _|wh:w h
+w:w _|wh:w h hw
 x:ks ɡz z kʃ
 y:j i aɪ ɪ ə
 z:z|zz:z|ze:z

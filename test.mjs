@@ -67,3 +67,12 @@ for (const { name, words } of LEVELS) {
   for (const w of words) assert.ok(dict.has(w), `${name}: ${w}`);
 }
 console.log('ok — levels:', LEVELS.map(l => l.words.length).join(' '));
+
+// words.txt = the "Kindergarten yearly list" in Test mode: every word must be known, none twice
+const yearly = readFileSync(new URL('./words.txt', import.meta.url), 'utf8').split('\n').map(w => w.trim().toLowerCase()).filter(Boolean);
+assert.equal(new Set(yearly).size, yearly.length);
+for (const w of yearly) assert.ok(dict.has(w), `words.txt: ${w}`);
+// tricky sight words split the way a teacher would chunk them
+for (const [w, want] of Object.entries({ what: 'wh·a·t', were: 'w·ere', their: 'th·eir', been: 'b·ee·n', people: 'p·eo·p·le', could: 'c·oul·d', said: 's·ai·d', one: 'o·n·e' }))
+  assert.equal(lookup(dict, w).map(c => c.letters).join('·'), want);
+console.log('ok — kindergarten yearly list:', yearly.length);
